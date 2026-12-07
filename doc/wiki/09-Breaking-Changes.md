@@ -1,4 +1,4 @@
-[//]: # (This file was generated from: doc/template/doc/wiki/11-Breaking-Changes.md.template using the documentation_builder package)
+[//]: # (This file was generated from: doc/template/doc/wiki/09-Breaking-Changes.md.template using the documentation_builder package)
 # Breaking Changes to version 1.0.0
 [documentation_builder] 1.0.0 has had major improvements over earlier versions:
 * It uses the [DocumentationTemplateEngine] which is an extended version of the [TemplateEngine] from the [template_engine] package
