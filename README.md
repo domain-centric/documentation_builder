@@ -127,5 +127,15 @@ Add a build.yaml file to the root of your project with the following lines (or m
   For more information on the build.yaml file see [build_config](https://pub.dev/documentation/build_config/latest/)
 * Create 'doc/template' folders in the root of your project
 * Create template files in the "doc/template" folder. See [examples](https://github.com/domain-centric/documentation_builder/wiki/10-Examples)
+* If your package uses a custom `Grammar`, provide it from a package-specific build-runner factory:
+  ```dart
+  Builder myDocumentationBuilder(BuilderOptions options) =>
+      documentationBuilder(
+        options,
+        grammar: myGrammar,
+        dataTypeTemplatePath: 'doc/template/doc/wiki/04-Data-Types.md.template',
+      );
+  ```
+  Register this factory for your package instead of the default auto-applied factory. Use the `dataTypeDocumentationIndex` function in the data-type index template. The supplied grammar is used by documentation functions and to generate one page per type under `doc/wiki/data-types`; templates themselves continue to be parsed using the default documentation-builder grammar. Set `dataTypeTemplatePath` to your package's template path if it differs from the default.
 * [Generate the documentation files](https://github.com/domain-centric/documentation_builder/wiki/08-Generating)
 * [Publish the documentation files](https://github.com/domain-centric/documentation_builder/wiki/09-Publishing)

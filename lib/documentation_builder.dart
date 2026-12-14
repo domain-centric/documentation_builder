@@ -6,7 +6,6 @@ export 'src/cli/setup_template.dart';
 export 'src/cli/template_engine.dart';
 export 'src/cli/yaml.dart';
 export 'src/engine/function/badge.dart';
-export 'src/engine/function/generator.dart';
 export 'src/engine/function/import.dart';
 export 'src/engine/function/link.dart';
 export 'src/engine/function/path.dart';

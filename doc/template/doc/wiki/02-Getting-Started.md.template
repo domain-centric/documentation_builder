@@ -12,5 +12,15 @@
 * {{importDartDoc('lib/src/builder/build_config.dart#mergeDocumentationBuilderBuildYaml')}}
 * Create 'doc/template' folders in the root of your project
 * Create template files in the "doc/template" folder. See {{gitHubWikiLink(text='examples', suffix='/10-Examples' )}}
+* If your package uses a custom `Grammar`, provide it from a package-specific build-runner factory:
+  ```dart
+  Builder myDocumentationBuilder(BuilderOptions options) =>
+      documentationBuilder(
+        options,
+        grammar: myGrammar,
+        dataTypeTemplatePath: 'doc/template/doc/wiki/04-Data-Types.md.template',
+      );
+  ```
+  Register this factory for your package instead of the default auto-applied factory. Use the `dataTypeDocumentationIndex` function in the data-type index template. The supplied grammar is used by documentation functions and to generate one page per type under `doc/wiki/data-types`; templates themselves continue to be parsed using the default documentation-builder grammar. Set `dataTypeTemplatePath` to your package's template path if it differs from the default.
 * {{gitHubWikiLink(text='Generate the documentation files', suffix='/08-Generating' )}}
 * {{gitHubWikiLink(text='Publish the documentation files', suffix='/09-Publishing' )}}

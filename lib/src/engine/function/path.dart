@@ -71,6 +71,14 @@ final outputPathFunction = FunctionDefinition<String>(
   ),
   function: (context) async {
     BuildStep? buildStep = BuildStepVariable.of(context.renderContext);
+    final outputId = context.renderContext.variables[OutputPathVariable.id];
+    if (outputId is AssetId) {
+      return outputId.path;
+    }
     return buildStep.allowedOutputs.first.path;
   },
 );
+
+class OutputPathVariable {
+  static const String id = 'documentationBuilderOutputPath';
+}

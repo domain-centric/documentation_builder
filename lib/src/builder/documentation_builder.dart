@@ -41,13 +41,16 @@ import 'package:template_engine/template_engine.dart';
 class DocumentationBuilder implements Builder {
   final BuilderOptions options;
   final engine = DocumentationTemplateEngine();
+  final Grammar grammarToDocument;
   VariableMap? _cachedVariables;
 
   late String inputPath = InputPath().getValue(options);
   late String outputPath = OutputPath().getValue(options);
   late FileHeaderMap fileHeaders = FileHeaders().getValue(options);
 
-  DocumentationBuilder(this.options);
+  DocumentationBuilder(this.options) : grammarToDocument=documentationBuilderGrammar;
+
+  DocumentationBuilder.forSpecificGrammar(this.options,this.grammarToDocument);
 
   /// Every template file that matches the [inputPath] expression
   /// will be read, parsed, rendered and the results will be
@@ -143,6 +146,7 @@ class DocumentationBuilder implements Builder {
   Future<VariableMap> createVariables(BuildStep buildStep) async => {
     BuilderVariable.id: this,
     BuildStepVariable.id: buildStep,
+    GrammarToDocumentVariable.id: grammarToDocument,
     LibraryCacheVariable.id: await buildStep.fetchResource<LibraryCache>(
       libraryCacheResource,
     ),
@@ -187,6 +191,13 @@ class BuilderVariable {
 
   /// gets the [Builder] from [RenderContext.variables] assuming it was put there first
   static Builder of(RenderContext context) => context.variables[id];
+}
+
+class GrammarToDocumentVariable {
+  static const String id = 'grammarToDocument';
+
+  /// gets the [Grammar] from [RenderContext.variables] assuming it was put there first
+  static Grammar of(RenderContext context) => context.variables[id];
 }
 
 class LibraryCacheVariable {

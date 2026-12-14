@@ -1,1 +1,9 @@
 {{dataTypeDocumentation()}}
+
+Available Data Types:
+{{outputPath='data_types/'}}
+{{dataTypeMap=dataTypeDocumentationMap(grammar=grammarToDocument, outputPath=outputPath)}}
+{{for each dataTypeName in dataTypeMap.keys}}
+* [{{dataTypeName}}](data_types/{{dataTypeName.toLowerCase()}}.md)
+    {{// write: /data_types/dataTypeName.toLowerCase().md with dataTypeMap.get(dataTypeName)}}
+{{next dataTypeName}}

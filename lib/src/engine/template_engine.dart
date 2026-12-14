@@ -1,4 +1,5 @@
 import 'package:documentation_builder/documentation_builder.dart';
+import 'package:documentation_builder/src/engine/function/generator.dart';
 import 'package:template_engine/template_engine.dart';
 
 /// The [DocumentationBuilder] uses the [DocumentationTemplateEngine] to parse
@@ -14,9 +15,13 @@ final documentationBuilderGrammar = Grammar.standard().copyWith(
   functionGroups: documentationBuilderFunctionGroups,
 );
 
+
+
+
+
 final documentationBuilderFunctionGroups = _createDocumentationFunctionGroups();
 
-List<FunctionGroup>? _createDocumentationFunctionGroups() {
+List<FunctionGroup> _createDocumentationFunctionGroups() {
   final functionGroups = <FunctionGroup>[
     mergedImportFunctions,
     generatorFunctions,

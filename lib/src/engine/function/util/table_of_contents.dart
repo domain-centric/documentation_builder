@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:build/build.dart';
 import 'package:documentation_builder/documentation_builder.dart';
+import 'package:documentation_builder/src/engine/function/generator.dart';
 import 'package:petitparser/petitparser.dart';
 import 'package:template_engine/template_engine.dart';
 
