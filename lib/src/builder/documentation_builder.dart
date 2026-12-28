@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:build/build.dart';
 import 'package:documentation_builder/src/builder/build_config.dart';
+import 'package:documentation_builder/src/builder/data_type_documentation_linker.dart';
 import 'package:documentation_builder/src/builder/new_line.dart';
 import 'package:documentation_builder/src/engine/function/project/pub_dev_project.dart';
 import 'package:documentation_builder/src/engine/function/project/git_hub_project.dart';
@@ -42,31 +43,118 @@ class DocumentationBuilder implements Builder {
   final BuilderOptions options;
   final engine = DocumentationTemplateEngine();
   final Grammar grammarToDocument;
+  final bool buildTemplateFiles;
+  final bool buildPackageRootDataTypeDocumentation;
   VariableMap? _cachedVariables;
 
   late String inputPath = InputPath().getValue(options);
   late String outputPath = OutputPath().getValue(options);
+
+  /// Generates a *.md documentation file for each [DataTypeDefinition]
+  /// at the given path relative to the builder's output root.
+  /// No files will be generated when [dataTypeDocumentationPath] is null,
+  /// which is the default unless the builders factory function is overridden
+  /// (e.g. when a specific [Grammar] is being documented)
+  late String? dataTypeDocumentationPath;
+
   late FileHeaderMap fileHeaders = FileHeaders().getValue(options);
 
-  DocumentationBuilder(this.options) : grammarToDocument=documentationBuilderGrammar;
+  DocumentationBuilder(this.options)
+    : grammarToDocument = documentationBuilderGrammar,
+      dataTypeDocumentationPath = DataTypeDocumentationPath().getValue(options),
+      buildTemplateFiles = true,
+      buildPackageRootDataTypeDocumentation = false;
 
-  DocumentationBuilder.forSpecificGrammar(this.options,this.grammarToDocument);
+  DocumentationBuilder.forSpecificGrammar(
+    this.options,
+    this.grammarToDocument, [
+    String? documentationPath,
+  ]) : dataTypeDocumentationPath =
+           documentationPath ?? DataTypeDocumentationPath().getValue(options),
+       buildTemplateFiles = true,
+       buildPackageRootDataTypeDocumentation = false;
+
+  /// Builds templates and, when configured, datatype documentation at the
+  /// package root.
+  DocumentationBuilder.forTemplateEngine(
+    this.options, {
+    Grammar? grammarToDocument,
+    String? dataTypeDocumentationPath,
+  }) : grammarToDocument = grammarToDocument ?? documentationBuilderGrammar,
+       dataTypeDocumentationPath =
+           dataTypeDocumentationPath ??
+           DataTypeDocumentationPath().getValue(options),
+       buildTemplateFiles = true,
+       buildPackageRootDataTypeDocumentation = true;
 
   /// Every template file that matches the [inputPath] expression
   /// will be read, parsed, rendered and the results will be
   /// stored according to the [outputPath] expression.
   @override
   Map<String, List<String>> get buildExtensions => {
-    inputPath: [outputPath],
+    if (buildTemplateFiles) inputPath: [outputPath],
+    if (dataTypeDocumentationPath != null)
+      (buildPackageRootDataTypeDocumentation ? r'$package$' : r'$lib$'): [
+        for (final dataType in grammarToDocument.dataTypes)
+          dataTypeDocumentationRelativePath(
+            dataTypeDocumentationPath!,
+            typeToString(dataType.datatypeType, includeGenerics: false),
+          ),
+      ],
   };
 
   @override
-  Future<FutureOr<void>> build(BuildStep buildStep) async {
+  Future<void> build(BuildStep buildStep) async {
+    if (buildStep.inputId.path == r'lib/$lib$' ||
+        buildStep.inputId.path == r'$package$') {
+      await generateDataTypeDocumentation(buildStep);
+      return;
+    }
+
     var template = BuildStepFileTemplate(buildStep);
     if (await template.isTextFile) {
       await parseAndRenderTextTemplate(template, buildStep);
     } else {
       await copyFile(buildStep);
+    }
+  }
+
+  Future<void> generateDataTypeDocumentation(BuildStep buildStep) async {
+    final documentationMap = createDataTypeDocumentationMap(
+      grammarToDocument,
+      1,
+      dataTypeDocumentationPath,
+    );
+    final outputIds = {
+      for (final outputId in buildStep.allowedOutputs) outputId.path: outputId,
+    };
+    final variables = await createVariables(buildStep);
+    final outputRoot = buildStep.inputId.path == r'$package$' ? '' : 'lib/';
+
+    for (final entry in documentationMap.entries) {
+      final outputPath =
+          '$outputRoot${dataTypeDocumentationRelativePath(dataTypeDocumentationPath!, entry.key)}';
+      final outputId = outputIds[outputPath];
+      if (outputId == null) {
+        throw StateError(
+          'No build output was declared for datatype documentation: $outputPath',
+        );
+      }
+
+      final linkedDocumentation = linkDataTypeDocumentation(
+        entry.value,
+        grammarToDocument,
+        dataTypeDocumentationPath!,
+      );
+      final text = normalizeNewLines(
+        await addOptionalHeader(
+          buildStep,
+          variables,
+          outputId,
+          linkedDocumentation,
+        ),
+      );
+      await buildStep.writeAsString(outputId, text);
     }
   }
 
@@ -92,13 +180,20 @@ class DocumentationBuilder implements Builder {
       } else {
         /// Convention: each input will have 1 output
         var outputId = buildStep.allowedOutputs.first;
+        var renderedText = renderResult.text;
+        if (dataTypeDocumentationPath != null) {
+          renderedText = linkDataTypeDocumentation(
+            renderedText,
+            grammarToDocument,
+            dataTypeDocumentationPath!,
+            linkPrefix: dataTypeDocumentationLinkPrefix(
+              outputId.path,
+              dataTypeDocumentationPath!,
+            ),
+          );
+        }
         var result = normalizeNewLines(
-          await addOptionalHeader(
-            buildStep,
-            variables,
-            outputId,
-            renderResult.text,
-          ),
+          await addOptionalHeader(buildStep, variables, outputId, renderedText),
         );
         buildStep.writeAsString(outputId, result);
       }

@@ -1,7 +1,17 @@
 [//]: # (This file was generated from: doc/template/doc/wiki/04-Data-Types.md.template using the documentation_builder package)
 A [data type](https://en.wikipedia.org/wiki/Data_type) defines what the possible values an expression, such as a variable, operator or a function call, might use.
 
-The [template_engine](https://pub.dev/packages/template_engine) supports several default DataTypes.
+The following DataTypes are supported:
+* <a id="include-in-toc">[bool](data_types/bool.md)</a>
+* <a id="include-in-toc">[int](data_types/int.md)</a>
+* <a id="include-in-toc">[double](data_types/double.md)</a>
+* <a id="include-in-toc">[num](data_types/num.md)</a>
+* <a id="include-in-toc">[String](data_types/string.md)</a>
+* <a id="include-in-toc">[List](data_types/list.md)</a>
+* <a id="include-in-toc">[Set](data_types/set.md)</a>
+* <a id="include-in-toc">[Map](data_types/map.md)</a>
+
+
 
 DataTypes can have properties, methods, and operators.
 ## Properties
@@ -64,26 +74,16 @@ Operators are processed in a specific order, e.g.: 3 + 2 * 5, which results in 2
 
 You can change the order that operators are processed with parentheses, e.g.: (3 + 2) * 5, which results in 3 + 2 = 5 * 5 =25
 
-This order that operators are processed is the order of the following paragraphs.
+This order that operators are processed is the order of the documentation (first documented has highest priority).
 
 You can change the order that operators are processed with parentheses, e.g.: (3 + 2) * 5, which results in 3 + 2 = 5 * 5 =25
 ### Custom operators
 Custom operators can be added to a grammar with:
 * withAdditionalUnaryOperators()
 * withAdditionalBinaryOperators()
+
 Example: <a href="https://github.com/domain-centric/template_engine/blob/main/test/src/parser/expression/data_type/custom_operator_test.dart">custom_operator_test.dart</a>
 ## Custom data types
 You can use the data types that are packaged with Template Engine, but you can also add or replace these with your own custom made data types. This is done by creating your own TemplateEngineConfiguration or adding to it using the withAdditionalDataTypes() method
 
 Example: <a href="https://github.com/domain-centric/template_engine/blob/main/test/src/parser/expression/data_type/custom_data_type_test.dart">custom_data_type_test.dart</a>
-
-
-Available Data Types:
-* [bool](data_types/bool.md)
-* [int](data_types/int.md)
-* [double](data_types/double.md)
-* [num](data_types/num.md)
-* [String](data_types/string.md)
-* [List](data_types/list.md)
-* [Set](data_types/set.md)
-* [Map](data_types/map.md)

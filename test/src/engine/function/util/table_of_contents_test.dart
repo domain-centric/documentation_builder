@@ -1,4 +1,5 @@
 import 'package:documentation_builder/src/engine/function/generator.dart';
+import 'package:documentation_builder/src/builder/data_type_documentation_linker.dart';
 import 'package:documentation_builder/src/engine/function/util/table_of_contents.dart';
 import 'package:documentation_builder/src/engine/template_engine.dart';
 import 'package:petitparser/petitparser.dart';
@@ -91,6 +92,91 @@ void main() {
       titles[2].level.should.be(3);
       titles[3].title.should.be('Another Title');
       titles[3].level.should.be(1);
+    });
+
+    test('findTitles includes marked links in document order', () {
+      const markdown = '''
+# First heading
+<a id="include-in-toc">[Included link](guide/topic.md)</a>
+## Second heading
+''';
+      final titles = factory.findTitles(
+        outputFileName: 'file.md',
+        markdown: markdown,
+        removeMdExtension: false,
+      );
+
+      titles.length.should.be(3);
+      titles[0].title.should.be('First heading');
+      titles[1].title.should.be('Included link');
+      titles[1].relativePath.should.be('guide/topic.md');
+      titles[1].level.should.be(2);
+      titles[1].fragment.should.be('');
+      titles[1].markDown.should.be('    * [Included link](guide/topic.md)');
+      titles[2].title.should.be('Second heading');
+    });
+
+    test(
+      'marked links and second-level headings stay at the same TOC level',
+      () {
+        const markdown = '''
+<a id="include-in-toc">[bool](data_types/bool.md)</a>
+<a id="include-in-toc">[int](data_types/int.md)</a>
+## Properties
+### Custom Properties
+''';
+        final titles = factory.findTitles(
+          outputFileName: 'file.md',
+          markdown: markdown,
+          removeMdExtension: true,
+        );
+        final normalizedTitles = factory.toListWithoutLevelGabs(titles);
+
+        normalizedTitles.map((title) => title.level).toList().should.be([
+          1,
+          1,
+          1,
+          2,
+        ]);
+      },
+    );
+
+    test('findTitles includes rendered datatype markers', () {
+      final markdown = linkDataTypeDocumentation(
+        '<a id="include-in-toc"><a id="data-type">bool</a></a>',
+        documentationBuilderGrammar,
+        'doc/wiki/data_types',
+        linkPrefix: dataTypeDocumentationLinkPrefix(
+          'doc/wiki/04-Data-Types.md',
+          'doc/wiki/data_types',
+        ),
+      );
+      final titles = factory.findTitles(
+        outputFileName: '04-Data-Types.md',
+        markdown: markdown,
+        removeMdExtension: true,
+      );
+
+      titles.length.should.be(1);
+      titles.single.title.should.be('bool');
+      titles.single.relativePath.should.be('data_types/bool');
+    });
+
+    test('findTitles omits marked links inside code blocks', () {
+      const markdown = '''
+```html
+<a id="include-in-toc">[Not included](hidden.md)</a>
+```
+<a id="include-in-toc">[Included](visible.md)</a>
+''';
+      final titles = factory.findTitles(
+        outputFileName: 'file.md',
+        markdown: markdown,
+        removeMdExtension: true,
+      );
+
+      titles.length.should.be(1);
+      titles.single.relativePath.should.be('visible');
     });
 
     test('toListWithoutLevelGabs flattens hierarchy', () {

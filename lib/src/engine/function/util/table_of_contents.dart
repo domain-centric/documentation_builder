@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:build/build.dart';
 import 'package:documentation_builder/documentation_builder.dart';
+import 'package:documentation_builder/src/builder/data_type_documentation_linker.dart';
 import 'package:documentation_builder/src/engine/function/generator.dart';
 import 'package:petitparser/petitparser.dart';
 import 'package:template_engine/template_engine.dart';
@@ -29,7 +30,8 @@ class TableOfContentsFactory {
       if (outputs.isEmpty) {
         continue;
       }
-      var outputFileName = outputs.first.pathSegments.last;
+      var output = outputs.first;
+      var outputFileName = output.pathSegments.last;
       if (includeFileLink &&
           hasMdExtension(outputFileName) &&
           !isHomeMd(outputFileName)) {
@@ -40,6 +42,19 @@ class TableOfContentsFactory {
         titleLinks.add(titleLink);
       }
       String markDown = await parseAndRender(file, renderContext);
+      if (builder is DocumentationBuilder &&
+          builder.dataTypeDocumentationPath != null) {
+        var documentationPath = builder.dataTypeDocumentationPath!;
+        markDown = linkDataTypeDocumentation(
+          markDown,
+          builder.grammarToDocument,
+          documentationPath,
+          linkPrefix: dataTypeDocumentationLinkPrefix(
+            output.path,
+            documentationPath,
+          ),
+        );
+      }
       var newTitleLinks = findTitles(
         outputFileName: outputFileName,
         markdown: markDown,
@@ -107,20 +122,46 @@ class TableOfContentsFactory {
   }) {
     // \n\r\n are added to ensure the parser also matched the first line
     var input = '\n\r\n${removeTextInsideCodeBlocks(markdown)}';
-    var parser = markdownTitleParser();
-    var matches = parser.allMatches(input);
-    var titleLinks = <TitleLink>[];
-    for (var match in matches) {
+    var titleLinks = <({int offset, TitleLink link})>[];
+    final heading = RegExp(r'^[ \t]*(#+)[ \t]+([^\r\n]*)', multiLine: true);
+    for (final match in heading.allMatches(input)) {
       var titleLink = TitleLink(
         relativePath: removeMdExtension
             ? outputFileName.replaceFirst(RegExp(r'\.md$'), '')
             : outputFileName,
-        title: match.title,
-        level: match.hashes.length,
+        title: match.group(2)!,
+        level: match.group(1)!.length,
       );
-      titleLinks.add(titleLink);
+      titleLinks.add((offset: match.start, link: titleLink));
     }
-    return titleLinks;
+
+    final includedAnchor = RegExp(
+      r"""<a\s+id=["']include-in-toc["']\s*>(.*?)</a>""",
+      dotAll: true,
+    );
+    final markdownLink = RegExp(r'\[([^\]]+)\]\(([^)]+)\)');
+    for (final match in includedAnchor.allMatches(input)) {
+      final linkMatch = markdownLink.firstMatch(match.group(1)!);
+      if (linkMatch == null) {
+        continue;
+      }
+      var relativePath = linkMatch.group(2)!.trim();
+      if (removeMdExtension) {
+        relativePath = relativePath.replaceFirst(RegExp(r'\.md$'), '');
+      }
+      titleLinks.add((
+        offset: match.start,
+        link: TitleLink(
+          relativePath: relativePath,
+          title: linkMatch.group(1)!,
+          level: 2,
+          fragment: '',
+        ),
+      ));
+    }
+
+    titleLinks.sort((a, b) => a.offset.compareTo(b.offset));
+    return titleLinks.map((entry) => entry.link).toList();
   }
 
   /// Removes all text inside Markdown code blocks (``` ... ```) from the input.
@@ -237,7 +278,8 @@ class TitleLink {
     required this.relativePath,
     required this.title,
     required this.level,
-  }) : fragment = createFragmentFromTitle(title);
+    String? fragment,
+  }) : fragment = fragment ?? createFragmentFromTitle(title);
 
   TitleLink.fromFileName({
     required String relativePath,
@@ -281,8 +323,12 @@ class TitleLink {
       .replaceAll('  ', ' ') // replace double spaces with single space
       .replaceFirst(RegExp(r'\..*'), ''); // remove the file extension
 
-  TitleLink copyWith({required int level}) =>
-      TitleLink(relativePath: relativePath, title: title, level: level);
+  TitleLink copyWith({required int level}) => TitleLink(
+    relativePath: relativePath,
+    title: title,
+    level: level,
+    fragment: fragment,
+  );
 }
 
 Parser<({String hashes, String title})> markdownTitleParser() {

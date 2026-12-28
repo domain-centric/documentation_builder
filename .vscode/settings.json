@@ -9,6 +9,8 @@
         "pubspec",
         "rsqb",
         "shouldly",
+        "stringtheory",
+        "tableofcontents",
         "yellowgreen"
     ]
 }

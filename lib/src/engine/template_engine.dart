@@ -15,12 +15,7 @@ final documentationBuilderGrammar = Grammar.standard().copyWith(
   functionGroups: documentationBuilderFunctionGroups,
 );
 
-
-
-
-
 final documentationBuilderFunctionGroups = _createDocumentationFunctionGroups();
-
 List<FunctionGroup> _createDocumentationFunctionGroups() {
   final functionGroups = <FunctionGroup>[
     mergedImportFunctions,

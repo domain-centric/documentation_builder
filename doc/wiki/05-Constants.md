@@ -4,32 +4,32 @@ A [Constant](https://en.wikipedia.org/wiki/Constant_(computer_programming)) is a
 The [template_engine](https://pub.dev/packages/template_engine) comes with several mathematical constants.
 ## e
 Base of the natural logarithms.<br>
-value: 2.718281828459045 ([double](#double))<br>
+value: 2.718281828459045 ([double](data_types/double.md))<br>
 Test example: <a href="https://github.com/domain-centric/template_engine/blob/main/test/src/parser/expression/constant/e_test.dart">e_test.dart</a><br>
 
 ## ln10
 Natural logarithm of 10.<br>
-value: 2.302585092994046 ([double](#double))<br>
+value: 2.302585092994046 ([double](data_types/double.md))<br>
 Test example: <a href="https://github.com/domain-centric/template_engine/blob/main/test/src/parser/expression/constant/ln10_test.dart">ln10_test.dart</a><br>
 
 ## ln2
 Natural logarithm of 2.<br>
-value: 0.6931471805599453 ([double](#double))<br>
+value: 0.6931471805599453 ([double](data_types/double.md))<br>
 Test example: <a href="https://github.com/domain-centric/template_engine/blob/main/test/src/parser/expression/constant/ln2_test.dart">ln2_test.dart</a><br>
 
 ## log10e
 Base-10 logarithm of e.<br>
-value: 0.4342944819032518 ([double](#double))<br>
+value: 0.4342944819032518 ([double](data_types/double.md))<br>
 Test example: <a href="https://github.com/domain-centric/template_engine/blob/main/test/src/parser/expression/constant/log10e_test.dart">log10e_test.dart</a><br>
 
 ## log2e
 Base-2 logarithm of e.<br>
-value: 1.4426950408889634 ([double](#double))<br>
+value: 1.4426950408889634 ([double](data_types/double.md))<br>
 Test example: <a href="https://github.com/domain-centric/template_engine/blob/main/test/src/parser/expression/constant/log2e_test.dart">log2e_test.dart</a><br>
 
 ## pi
 The ratio of a circle's circumference to its diameter<br>
-value: 3.141592653589793 ([double](#double))<br>
+value: 3.141592653589793 ([double](data_types/double.md))<br>
 Test example: <a href="https://github.com/domain-centric/template_engine/blob/main/test/src/parser/expression/constant/pi_test.dart">pi_test.dart</a><br>
 
 ## Custom constants

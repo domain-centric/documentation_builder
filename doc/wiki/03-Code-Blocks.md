@@ -36,6 +36,7 @@ A comment statement is a placeholder for comments for developers. A comment stat
 {{ // This is a comment }}
 ```
 Comments start with `//` and continue until the end of the line. For multiline comments, you can use multiple lines starting with `//`.
+
 Example: {{ // This is a comment }} should render: Nothing
 Example: {{  // This is a<br>      multiline comment }} should render: Nothing
 Test example: <a href="https://github.com/domain-centric/template_engine/blob/main/test/src/parser/statement/comment_statement_test.dart">comment_statement_test.dart</a>
@@ -47,6 +48,7 @@ Assign a value to a variable.
 variableName is the name of the variable to assign to (must be a valid identifier)
 = is the assignment operator
 expression is any valid expression (see expression grammar) and any supported data type
+
 
 Example: {{ name = "World" }} should render: Nothing
 Test example: <a href="https://github.com/domain-centric/template_engine/blob/main/test/src/parser/statement/assignment_statement_test.dart">assignment_statement_test.dart</a>
@@ -60,6 +62,7 @@ condition is any boolean expression (see expression grammar)
 {{else}} is optional (fallback section)
 {{endif}} closes the if statement
 
+
 Example: {{ if user.isActive }}Active{{ else }}Inactive{{ endif }}
 variables: {user: {isActive: false}}
 should render: 'Inactive'
@@ -70,6 +73,7 @@ A numeric for loop using `for` and `next`.
 {{ for i = 1 to 10 }}...{{ next i }}
 ```
 Loop from start to end (inclusive). The loop variable is available inside the loop body and optionally checked on the matching `next`.
+
 Example: {{ for i = 1 to 3 }}{{ i }}{{ next i }} should render: '123'
 Example: {{ for i = 7 to 4 }}{{ i }}{{ next i }} should render: '7654'
 Test example: <a href="https://github.com/domain-centric/template_engine/blob/main/test/src/parser/statement/for_statement_test.dart">for_statement_test.dart</a>
@@ -79,6 +83,7 @@ Iterate over an iterable or collection using `for each` and `next <variable>`.
 {{ for each item in items }}...{{ next item }}
 ```
 Iterate over each value in the provided iterable or collection. The loop variable is available inside the loop body and the closing `next` must use the same variable name.
+
 Example: {{ for each item in items }}{{ item }}{{ next item }}
 variables: {items: [A, B, C]}
 should render: 'ABC'
@@ -89,6 +94,7 @@ Loop while a condition is true using `while ... do` and `endwhile`.
 {{ while condition do }}...{{ endwhile }}
 ```
 Evaluate condition before each loop iteration. Continue looping while the condition is truthy. Terminate the loop with `endwhile`.
+
 Example: {{ count = 0 }}{{ while count < 3 do }}{{ count = count + 1 }}{{ count }}{{ endwhile }} should render: '123'
 Test example: <a href="https://github.com/domain-centric/template_engine/blob/main/test/src/parser/statement/while_statement_test.dart">while_statement_test.dart</a>
 

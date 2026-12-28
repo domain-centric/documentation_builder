@@ -136,6 +136,21 @@ class OutputPath extends BuildOptionParameter<String> {
   OutputPath() : super(name: 'output_path');
 }
 
+class DataTypeDocumentationPath {
+  static const name = 'data_type_documentation_path';
+
+  String? getValue(BuilderOptions builderOptions) {
+    final config = builderOptions.config;
+    if (!config.containsKey(name)) return null;
+
+    final value = config[name];
+    if (value is! String) {
+      throw BuildOptionParameterException(name, 'is not of type: String');
+    }
+    return value;
+  }
+}
+
 /// * Description: A map of file suffixes and the file header template to be added (which can be null)
 /// * Default value:
 ///   ```
