@@ -65,6 +65,31 @@ void main() {
     });
   });
 
+  group('StatementDocumentationPath', () {
+    test('should return null when no path is configured', () {
+      StatementDocumentationPath().getValue(BuilderOptions({})).should.beNull();
+    });
+
+    test('should return the configured path', () {
+      StatementDocumentationPath()
+          .getValue(
+            BuilderOptions({
+              'statement_documentation_path': 'doc/wiki/statements',
+            }),
+          )
+          .should
+          .be('doc/wiki/statements');
+    });
+
+    test('should reject a path that is not a string', () {
+      Should.throwException<BuildOptionParameterException>(
+        () => StatementDocumentationPath().getValue(
+          BuilderOptions({'statement_documentation_path': 123}),
+        ),
+      );
+    });
+  });
+
   group('FileHeaders', () {
     test('should throw an exception when not configured', () {
       final fileHeaders = FileHeaders();

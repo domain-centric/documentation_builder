@@ -151,6 +151,21 @@ class DataTypeDocumentationPath {
   }
 }
 
+class StatementDocumentationPath {
+  static const name = 'statement_documentation_path';
+
+  String? getValue(BuilderOptions builderOptions) {
+    final config = builderOptions.config;
+    if (!config.containsKey(name)) return null;
+
+    final value = config[name];
+    if (value is! String) {
+      throw BuildOptionParameterException(name, 'is not of type: String');
+    }
+    return value;
+  }
+}
+
 /// * Description: A map of file suffixes and the file header template to be added (which can be null)
 /// * Default value:
 ///   ```

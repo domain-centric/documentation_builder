@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:build/build.dart';
 import 'package:documentation_builder/documentation_builder.dart';
 import 'package:documentation_builder/src/builder/data_type_documentation_linker.dart';
+import 'package:documentation_builder/src/builder/statement_documentation_linker.dart';
 import 'package:documentation_builder/src/engine/function/generator.dart';
 import 'package:petitparser/petitparser.dart';
 import 'package:template_engine/template_engine.dart';
@@ -46,6 +47,22 @@ class TableOfContentsFactory {
           builder.dataTypeDocumentationPath != null) {
         var documentationPath = builder.dataTypeDocumentationPath!;
         markDown = linkDataTypeDocumentation(
+          markDown,
+          builder.grammarToDocument,
+          documentationPath,
+          linkPrefix: dataTypeDocumentationLinkPrefix(
+            output.path,
+            documentationPath,
+          ),
+        );
+      }
+      if (builder is DocumentationBuilder &&
+          builder.statementDocumentationPath != null) {
+        var documentationPath = builder.statementDocumentationPath!;
+        if (!builder.buildPackageRootDataTypeDocumentation) {
+          documentationPath = 'lib/$documentationPath';
+        }
+        markDown = linkStatementDocumentation(
           markDown,
           builder.grammarToDocument,
           documentationPath,

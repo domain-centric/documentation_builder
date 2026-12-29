@@ -16,19 +16,17 @@ import 'package:template_engine/template_engine.dart';
 ///     );
 /// ```
 ///
-/// The optional datatype documentation path is relative to the package's
-/// `lib` directory. When set, one markdown file is generated per datatype.
+/// The optional datatype and statement documentation paths are relative to the
+/// package's `lib` directory. When set, one Markdown file is generated for
+/// each datatype or statement, respectively.
 Builder documentationBuilder(BuilderOptions builderOptions) =>
     DocumentationBuilder(builderOptions);
 
-/// Factory for templates and optional package-root datatype documentation.
-///
-/// The grammar defaults to [documentationBuilderGrammar]. The datatype
-/// documentation path is read from the `data_type_documentation_path` build
-/// option when present.
+/// Factory for templates package-root documentation.
 Builder documentationForTemplateEngine(BuilderOptions builderOptions) =>
     DocumentationBuilder.forTemplateEngine(
       builderOptions,
       grammarToDocument: documentationBuilderGrammar,
+      statementDocumentationPath: 'doc/wiki/statements/',
       dataTypeDocumentationPath: 'doc/wiki/data_types/',
     );

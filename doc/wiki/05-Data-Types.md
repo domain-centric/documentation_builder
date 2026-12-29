@@ -1,7 +1,7 @@
-[//]: # (This file was generated from: doc/template/doc/wiki/04-Data-Types.md.template using the documentation_builder package)
+[//]: # (This file was generated from: doc/template/doc/wiki/05-Data-Types.md.template using the documentation_builder package)
 A [data type](https://en.wikipedia.org/wiki/Data_type) defines what the possible values an expression, such as a variable, operator or a function call, might use.
 
-The following DataTypes are supported:
+The following DataTypes are supported (click on the links below for more information):
 * <a id="include-in-toc">[bool](data_types/bool.md)</a>
 * <a id="include-in-toc">[int](data_types/int.md)</a>
 * <a id="include-in-toc">[double](data_types/double.md)</a>

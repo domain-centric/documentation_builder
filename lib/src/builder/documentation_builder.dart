@@ -7,6 +7,7 @@ import 'package:build/build.dart';
 import 'package:documentation_builder/src/builder/build_config.dart';
 import 'package:documentation_builder/src/builder/data_type_documentation_linker.dart';
 import 'package:documentation_builder/src/builder/new_line.dart';
+import 'package:documentation_builder/src/builder/statement_documentation_linker.dart';
 import 'package:documentation_builder/src/engine/function/project/pub_dev_project.dart';
 import 'package:documentation_builder/src/engine/function/project/git_hub_project.dart';
 import 'package:documentation_builder/src/engine/function/util/path_parsers.dart';
@@ -57,33 +58,50 @@ class DocumentationBuilder implements Builder {
   /// (e.g. when a specific [Grammar] is being documented)
   late String? dataTypeDocumentationPath;
 
+  /// Generates a Markdown file for each [StatementDefinition] at the given
+  /// path relative to the builder's output root. Filenames are derived from
+  /// the statement documentation titles.
+  late String? statementDocumentationPath;
+
   late FileHeaderMap fileHeaders = FileHeaders().getValue(options);
 
   DocumentationBuilder(this.options)
     : grammarToDocument = documentationBuilderGrammar,
       dataTypeDocumentationPath = DataTypeDocumentationPath().getValue(options),
+      statementDocumentationPath = StatementDocumentationPath().getValue(
+        options,
+      ),
       buildTemplateFiles = true,
       buildPackageRootDataTypeDocumentation = false;
 
   DocumentationBuilder.forSpecificGrammar(
     this.options,
     this.grammarToDocument, [
-    String? documentationPath,
+    String? dataTypeDocumentationPath,
+    String? statementDocumentationPath,
   ]) : dataTypeDocumentationPath =
-           documentationPath ?? DataTypeDocumentationPath().getValue(options),
+           dataTypeDocumentationPath ??
+           DataTypeDocumentationPath().getValue(options),
+       statementDocumentationPath =
+           statementDocumentationPath ??
+           StatementDocumentationPath().getValue(options),
        buildTemplateFiles = true,
        buildPackageRootDataTypeDocumentation = false;
 
-  /// Builds templates and, when configured, datatype documentation at the
-  /// package root.
+  /// Builds templates and configured datatype or statement documentation at
+  /// the package root.
   DocumentationBuilder.forTemplateEngine(
     this.options, {
     Grammar? grammarToDocument,
     String? dataTypeDocumentationPath,
+    String? statementDocumentationPath,
   }) : grammarToDocument = grammarToDocument ?? documentationBuilderGrammar,
        dataTypeDocumentationPath =
            dataTypeDocumentationPath ??
            DataTypeDocumentationPath().getValue(options),
+       statementDocumentationPath =
+           statementDocumentationPath ??
+           StatementDocumentationPath().getValue(options),
        buildTemplateFiles = true,
        buildPackageRootDataTypeDocumentation = true;
 
@@ -93,13 +111,20 @@ class DocumentationBuilder implements Builder {
   @override
   Map<String, List<String>> get buildExtensions => {
     if (buildTemplateFiles) inputPath: [outputPath],
-    if (dataTypeDocumentationPath != null)
+    if (dataTypeDocumentationPath != null || statementDocumentationPath != null)
       (buildPackageRootDataTypeDocumentation ? r'$package$' : r'$lib$'): [
-        for (final dataType in grammarToDocument.dataTypes)
-          dataTypeDocumentationRelativePath(
-            dataTypeDocumentationPath!,
-            typeToString(dataType.datatypeType, includeGenerics: false),
-          ),
+        if (dataTypeDocumentationPath != null)
+          for (final dataType in grammarToDocument.dataTypes)
+            dataTypeDocumentationRelativePath(
+              dataTypeDocumentationPath!,
+              typeToString(dataType.datatypeType, includeGenerics: false),
+            ),
+        if (statementDocumentationPath != null)
+          for (final statement in grammarToDocument.statements)
+            statementDocumentationRelativePath(
+              statementDocumentationPath!,
+              statement.documentation.title,
+            ),
       ],
   };
 
@@ -107,7 +132,12 @@ class DocumentationBuilder implements Builder {
   Future<void> build(BuildStep buildStep) async {
     if (buildStep.inputId.path == r'lib/$lib$' ||
         buildStep.inputId.path == r'$package$') {
-      await generateDataTypeDocumentation(buildStep);
+      if (dataTypeDocumentationPath != null) {
+        await generateDataTypeDocumentation(buildStep);
+      }
+      if (statementDocumentationPath != null) {
+        await generateStatementDocumentation(buildStep);
+      }
       return;
     }
 
@@ -141,11 +171,22 @@ class DocumentationBuilder implements Builder {
         );
       }
 
-      final linkedDocumentation = linkDataTypeDocumentation(
+      var linkedDocumentation = linkDataTypeDocumentation(
         entry.value,
         grammarToDocument,
         dataTypeDocumentationPath!,
       );
+      if (statementDocumentationPath != null) {
+        linkedDocumentation = linkStatementDocumentation(
+          linkedDocumentation,
+          grammarToDocument,
+          statementDocumentationPath!,
+          linkPrefix: dataTypeDocumentationLinkPrefix(
+            outputId.path,
+            '$outputRoot${statementDocumentationPath!}',
+          ),
+        );
+      }
       final text = normalizeNewLines(
         await addOptionalHeader(
           buildStep,
@@ -157,6 +198,65 @@ class DocumentationBuilder implements Builder {
       await buildStep.writeAsString(outputId, text);
     }
   }
+
+  Future<void> generateStatementDocumentation(BuildStep buildStep) async {
+    final documentationPath = statementDocumentationPath!;
+    final outputIds = {
+      for (final outputId in buildStep.allowedOutputs) outputId.path: outputId,
+    };
+    final variables = await createVariables(buildStep);
+    final outputRoot = buildStep.inputId.path == r'$package$' ? '' : 'lib/';
+
+    for (final statement in grammarToDocument.statements) {
+      final outputPath =
+          '$outputRoot${statementDocumentationRelativePath(documentationPath, statement.documentation.title)}';
+      final outputId = outputIds[outputPath];
+      if (outputId == null) {
+        throw StateError(
+          'No build output was declared for statement documentation: $outputPath',
+        );
+      }
+
+      var documentation = statement.documentation.createMarkdownDocumentation(
+        grammarToDocument,
+        1,
+      );
+      if (dataTypeDocumentationPath != null) {
+        documentation = linkDataTypeDocumentation(
+          documentation,
+          grammarToDocument,
+          dataTypeDocumentationPath!,
+          linkPrefix: dataTypeDocumentationLinkPrefix(
+            outputId.path,
+            dataTypeDocumentationPath!,
+          ),
+        );
+      }
+      documentation = linkStatementDocumentation(
+        documentation,
+        grammarToDocument,
+        documentationPath,
+        linkPrefix: dataTypeDocumentationLinkPrefix(
+          outputId.path,
+          '$outputRoot$documentationPath',
+        ),
+      );
+      final text = normalizeNewLines(
+        await addOptionalHeader(buildStep, variables, outputId, documentation),
+      );
+      await buildStep.writeAsString(outputId, text);
+    }
+  }
+
+  String _statementDocumentationLinkPrefix(
+    String outputPath,
+    String documentationPath,
+  ) => dataTypeDocumentationLinkPrefix(
+    outputPath,
+    buildPackageRootDataTypeDocumentation
+        ? documentationPath
+        : 'lib/$documentationPath',
+  );
 
   Future<void> parseAndRenderTextTemplate(
     BuildStepFileTemplate template,
@@ -189,6 +289,17 @@ class DocumentationBuilder implements Builder {
             linkPrefix: dataTypeDocumentationLinkPrefix(
               outputId.path,
               dataTypeDocumentationPath!,
+            ),
+          );
+        }
+        if (statementDocumentationPath != null) {
+          renderedText = linkStatementDocumentation(
+            renderedText,
+            grammarToDocument,
+            statementDocumentationPath!,
+            linkPrefix: _statementDocumentationLinkPrefix(
+              outputId.path,
+              statementDocumentationPath!,
             ),
           );
         }

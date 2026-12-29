@@ -57,6 +57,21 @@ void main() {
     builder.buildExtensions.containsKey(r'$package$').should.beFalse();
   });
 
+  test(
+    'template engine builder can generate statement docs at package root',
+    () {
+      final builder = DocumentationBuilder.forTemplateEngine(
+        options,
+        statementDocumentationPath: 'doc/wiki/statements',
+      );
+
+      builder.buildExtensions[r'$package$']!.should.contain(
+        'doc/wiki/statements/if.md',
+      );
+      builder.buildExtensions.containsKey(r'$lib$').should.beFalse();
+    },
+  );
+
   test('declares one library output for each datatype when a path is set', () {
     final builder = DocumentationBuilder.forSpecificGrammar(
       options,
@@ -71,6 +86,26 @@ void main() {
         .map((output) => output.path)
         .should
         .contain('lib/documentation/data_types/uri.md');
+  });
+
+  test('declares a library output for each statement when a path is set', () {
+    final builder = DocumentationBuilder(
+      const BuilderOptions({
+        'input_path': 'doc/template/{{filePath}}.template',
+        'output_path': '{{filePath}}',
+        'file_headers': {'.md': null},
+        'statement_documentation_path': r'doc\wiki\statements\',
+      }),
+    );
+
+    builder.statementDocumentationPath.should.be(r'doc\wiki\statements\');
+    builder.buildExtensions[r'$lib$']!.should.contain(
+      'doc/wiki/statements/if.md',
+    );
+    expectedOutputs(builder, AssetId('test_package', r'lib/$lib$'))
+        .map((output) => output.path)
+        .should
+        .contain('lib/doc/wiki/statements/if.md');
   });
 
   test('links generated datatype references to sibling pages', () {
